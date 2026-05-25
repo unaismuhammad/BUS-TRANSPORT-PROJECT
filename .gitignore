@@ -1,0 +1,9 @@
+# Environment and sensitive files
+.env
+
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+env

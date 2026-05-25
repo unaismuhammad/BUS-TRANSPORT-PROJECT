@@ -1,0 +1,126 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row mb-4">
+    <div class="col-md-6 mb-4 mb-md-0 d-flex flex-column justify-content-center">
+        <h1 class="display-6 fw-bold">Active Fleet Status</h1>
+        <p class="text-muted">Real-time location and estimated arrival times for all active buses.</p>
+    </div>
+    <div class="col-md-6">
+       
+        <div class="card border-0 shadow-sm rounded-4 mb-3" style="background-color: #fff;">
+            <div class="card-body p-4 position-relative">
+                <form method="GET" action="{% url 'home' %}">
+                    <input type="hidden" name="bus_no" value="{{ bus_no|default_if_none:'' }}">
+                    <div class="position-relative mb-3">
+                        <div class="d-flex align-items-center mb-3">
+                            <i class="fas fa-circle text-dark me-3" style="font-size: 0.5rem;" aria-hidden="true"></i>
+                            <input type="text" class="form-control border-top-0 border-end-0 border-start-0 rounded-0 shadow-none ps-0 pb-2 bg-transparent" placeholder="From" name="from" id="fromInput" value="{{ from_point|default_if_none:'' }}">
+                        </div>
+                        
+                        <div class="position-absolute" style="left: 0.22rem; top: 1.5rem; bottom: 1.5rem; border-left: 1px dashed #ced4da;"></div>
+
+                        <div class="d-flex align-items-center">
+                            <i class="fas fa-map-marker-alt text-dark me-3" aria-hidden="true"></i>
+                            <input type="text" class="form-control border-top-0 border-end-0 border-start-0 rounded-0 shadow-none ps-0 pb-2 bg-transparent" placeholder="Destination" name="to" id="toInput" value="{{ to_point|default_if_none:'' }}">
+                        </div>
+                        
+                        <button type="button" class="btn btn-white rounded-circle position-absolute shadow-sm bg-white d-flex align-items-center justify-content-center border" style="right: 1rem; top: 50%; transform: translateY(-50%); width: 45px; height: 45px; z-index: 10;" onclick="let f=document.getElementById('fromInput'); let t=document.getElementById('toInput'); let temp=f.value; f.value=t.value; t.value=temp;" title="Swap locations">
+                            <i class="fas fa-exchange-alt" style="transform: rotate(90deg);" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary w-100 rounded-3 fw-bold py-2 mt-2" style="font-size: 1.1rem;">Search Trips</button>
+                </form>
+            </div>
+        </div>
+        
+      
+        <form method="GET" action="{% url 'home' %}">
+            <input type="hidden" name="from" value="{{ from_point|default_if_none:'' }}">
+            <input type="hidden" name="to" value="{{ to_point|default_if_none:'' }}">
+            <div class="input-group shadow-sm rounded-pill overflow-hidden bg-white border">
+                <span class="input-group-text bg-transparent border-0 ps-3">
+                    <i class="fas fa-search text-primary fs-5" aria-hidden="true"></i>
+                </span>
+                <input type="text" class="form-control border-0 py-2 shadow-none bg-transparent" placeholder="Search by Bus No." name="bus_no" value="{{ bus_no|default_if_none:'' }}">
+                {% if bus_no %}
+                <a href="{% url 'home' %}" class="btn btn-link text-secondary text-decoration-none">
+                    <i class="fas fa-times" aria-hidden="true"></i>
+                </a>
+                {% endif %}
+                <button type="submit" class="d-none"></button>
+            </div>
+            
+            {% if from_point or to_point %}
+            <div class="mt-2 text-end">
+                <a href="{% url 'home' %}" class="btn btn-sm btn-outline-secondary rounded-pill">Clear Route Filters</a>
+            </div>
+            {% endif %}
+        </form>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for bus in buses %}
+    <div class="col-lg-4 col-md-6">
+        <div class="card bus-card h-100 border-0 shadow-sm">
+            <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center pt-3 px-3">
+                <span class="badge rounded-pill bg-primary px-3 py-2 fs-6">{{ bus.bus_number }}</span>
+                <div class="status-indicator d-flex align-items-center">
+                    <span
+                        class="status-dot {% if bus.status == 'RUNNING' %}bg-success{% elif bus.status == 'DELAYED' %}bg-danger{% else %}bg-secondary{% endif %}"></span>
+                    <span class="ms-2 small fw-bold text-uppercase">{{ bus.get_status_display }}</span>
+                </div>
+            </div>
+            <div class="card-body px-3 py-2">
+                <h5 class="card-title fw-bold mb-1">{{ bus.bus_name }}</h5>
+                <p class="text-muted mb-3 small"><i class="fas fa-route me-1"></i> {{ bus.route.start_point }} &rarr; {{ bus.route.destination }}</p>
+
+                <div class="route-tracking-sim mb-4 mt-3">
+                    <div class="tracking-track"></div>
+                    <div class="tracking-bus" id="bus-{{ bus.id }}"
+                        style="left: {{ bus.location.progress_percentage }}%">
+                        <i class="fas fa-bus text-primary"></i>
+                    </div>
+                    <div class="d-flex justify-content-between small text-muted mt-2">
+                        <span class="fw-bold">{{ bus.location.current_stop.name|default:"Starting" }}</span>
+                        <span class="fw-bold">{{ bus.location.next_stop.name|default:"Destination" }}</span>
+                    </div>
+                </div>
+
+                <div class="eta-box p-3 rounded-3 bg-light-blue mb-0">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <p class="mb-0 small text-muted">Next Stop</p>
+                            <h6 class="mb-1 fw-bold text-dark">{{ bus.location.next_stop.name|default:"Arrived" }}</h6>
+                        </div>
+                        <div class="text-end">
+                            <p class="mb-0 small text-muted">ETA</p>
+                            <h4 class="mb-0 fw-bold text-primary" data-bus-id="{{ bus.id }}"
+                                data-progress="{{ bus.location.progress_percentage }}">
+                                {% if bus.status == 'RUNNING' %}
+                                <span class="eta-value">--</span> <small>mins</small>
+                                {% elif bus.status == 'ARRIVED' %}
+                                <span class="text-success">Arrived</span>
+                                {% else %}
+                                <span>--</span>
+                                {% endif %}
+                            </h4>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="card-footer bg-white border-0 pb-3 px-3">
+                <a href="{% url 'bus_detail' bus.id %}" class="btn btn-outline-secondary btn-sm w-100">View Full
+                    Schedule</a>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="alert alert-info">No active buses found. Check the Admin panel to add buses.</div>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

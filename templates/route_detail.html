@@ -1,0 +1,121 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Home</a></li>
+        <li class="breadcrumb-item"><a href="{% url 'routes' %}">Routes</a></li>
+        <li class="breadcrumb-item active">Route Details</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <span class="badge bg-primary mb-2">{{ route.name }}</span>
+                        <h2 class="fw-bold">{{ route.start_point }} to {{ route.destination }}</h2>
+                        <p class="text-muted"><i class="fas fa-list-ol me-2"></i>{{ route.stops.count }} Stops</p>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge {% if route.buses.count > 0 %}bg-success{% else %}bg-secondary{% endif %} p-2">
+                            {% if route.buses.count > 0 %}{{ route.buses.count }} Active{% else %}Inactive{% endif %}
+                        </span>
+                    </div>
+                </div>
+
+                <div class="route-map mb-5">
+                    <h5 class="fw-bold mb-4">Route Schedule</h5>
+                    <div class="timeline">
+                        {% for stop in route.stops.all %}
+                        <div class="timeline-item">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h6 class="fw-bold mb-0">{{ stop.name }}</h6>
+                                <p class="small text-muted">Arrival: Scheduled 10:{{ forloop.counter }}0 AM</p>
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div class="alert alert-warning">No stops have been configured for this route.</div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 mb-4 bg-primary text-white">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Service Summary</h5>
+                <hr class="bg-white">
+                <div class="mb-3">
+                    <p class="small mb-1 opacity-75">Start Point</p>
+                    <p class="fw-bold">{{ route.start_point }}</p>
+                </div>
+                <div class="mb-3">
+                    <p class="small mb-1 opacity-75">Destination</p>
+                    <p class="fw-bold">{{ route.destination }}</p>
+                </div>
+                <div>
+                    <p class="small mb-1 opacity-75">Frequency</p>
+                    <h3 class="fw-bold">Every 15 mins</h3>
+                </div>
+
+                <!-- Map Area -->
+                <div class="mt-4 rounded shadow-sm overflow-hidden bg-white" style="height: 200px;">
+                    <div id="routeMap" style="width: 100%; height: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Operator Info</h5>
+                <div class="d-flex align-items-center mb-3">
+                    <div class="bg-light rounded-circle p-3 me-3">
+                        <i class="fas fa-headset text-primary"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 fw-bold">Transportation Dept.</h6>
+                        <p class="small text-muted mb-0">Contact Info: 1800-ROUT</p>
+                    </div>
+                </div>
+                <button class="btn btn-outline-primary btn-sm w-100">Contact Operator</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        var map = L.map('routeMap').setView([10.8505, 76.2711], 7); // Default to Kerala
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        {% if route.start_point %}
+        var startPoint = "{{ route.start_point }}, Kerala, India";
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(startPoint)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    var lat = parseFloat(data[0].lat);
+                    var lon = parseFloat(data[0].lon);
+                    map.setView([lat, lon], 13);
+                    L.marker([lat, lon]).addTo(map)
+                        .bindPopup("<b>{{ route.start_point }}</b><br>Start Point")
+                        .openPopup();
+                }
+            })
+            .catch(e => console.error("Geocoding failed:", e));
+        {% endif %}
+    });
+</script>
+{% endblock %}

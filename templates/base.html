@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Public Transport Tracking System</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+<body class="bg-light">
+    <!-- Navbar -->
+    <nav class="navbar navbar-expand-lg sticky-top">
+        <div class="container">
+            <a class="navbar-brand d-flex align-items-center" href="/">
+                <i class="fas fa-bus-alt me-2 text-primary fs-3"></i>
+                <span class="fw-bold fs-4">SmartTransport</span>
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_page == 'home' %}active fw-bold{% endif %}" href="/">Tracking</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_page == 'routes' %}active fw-bold{% endif %}" href="/routes/">Routes</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link {% if active_page == 'notifications' %}active fw-bold{% endif %}" href="/notifications/">Alerts</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/">Admin</a>
+                    </li>
+                    <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
+                        <button class="btn btn-outline-primary rounded-pill btn-sm d-flex align-items-center px-3 py-2 fw-medium" data-bs-toggle="modal" data-bs-target="#settingsModal">
+                            <i class="fas fa-cog me-2"></i> Settings
+                        </button>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Notification Banner -->
+    {% if notifications %}
+    <div class="notification-banner">
+        <div class="container d-flex align-items-center justify-content-between">
+            <div class="d-flex align-items-center overflow-hidden">
+                <i class="fas fa-bullhorn me-3 text-warning"></i>
+                <div class="ticker-wrap">
+                    <div class="ticker">
+                        {% for n in notifications %}
+                        <span class="ticker-item"><strong>{{ n.get_notification_type_display }}:</strong> {{ n.title }} &bullet; </span>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+            <a href="/notifications/" class="btn btn-sm btn-outline-light ms-3 text-nowrap">View All</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="container py-4">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-dark text-light py-4 mt-5">
+        <div class="container text-center">
+            <p class="mb-0">&copy; 2026 Smart Public Transport Tracking System. All rights reserved.</p>
+        </div>
+    </footer>
+
+    <!-- Settings Modal -->
+    <div class="modal fade" id="settingsModal" tabindex="-1" aria-labelledby="settingsModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-primary text-white border-0 p-4">
+                    <h5 class="modal-title fw-bold mb-0" id="settingsModalLabel"><i class="fas fa-cogs me-2"></i>App Settings</h5>
+                    <button type="button" class="btn-close btn-close-white shadow-none" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4" style="background-color: var(--bs-secondary-bg);">
+                    <!-- Theme Toggle -->
+                    <div class="d-flex justify-content-between align-items-center mb-4 p-3 rounded-3 shadow-sm border" style="background-color: var(--bs-body-bg);">
+                        <div>
+                            <h6 class="fw-bold mb-1" style="color: var(--bs-body-color);"><i class="fas fa-moon text-primary me-2"></i>Dark Mode</h6>
+                            <small class="text-muted">Toggle application visual theme</small>
+                        </div>
+                        <div class="form-check form-switch fs-4 mb-0">
+                            <input class="form-check-input shadow-none" type="checkbox" role="switch" id="darkModeToggle" style="cursor: pointer;">
+                        </div>
+                    </div>
+                    
+                    <!-- Language Selection -->
+                    <div class="mb-4 p-3 rounded-3 shadow-sm border" style="background-color: var(--bs-body-bg);">
+                        <h6 class="fw-bold mb-2" style="color: var(--bs-body-color);"><i class="fas fa-language text-primary me-2"></i>Language</h6>
+                        <small class="text-muted d-block mb-3">Choose your preferred language</small>
+                        <div id="google_translate_element" class="w-100" style="min-height: 40px; overflow:hidden; border-radius: 6px;"></div>
+                    </div>
+
+                    <!-- About Us -->
+                    <div class="p-3 rounded-3 shadow-sm border" style="background-color: var(--bs-body-bg);">
+                        <h6 class="fw-bold mb-2" style="color: var(--bs-body-color);"><i class="fas fa-info-circle text-primary me-2"></i>About Us</h6>
+                        <p class="small text-muted mb-3">Smart Public Transport Tracking System is dedicated to improving commuting experiences by providing real-time bus tracking and journey planning.</p>
+                        <div class="text-center">
+                            <span class="badge border px-3 py-2" style="background-color: var(--bs-tertiary-bg); color: var(--bs-body-color);">Version 1.0.0</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 p-3" style="background-color: var(--bs-body-bg);">
+                    <button type="button" class="btn btn-primary w-100 rounded-pill fw-bold" data-bs-dismiss="modal">Save Preferences</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0-alpha1/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    <!-- Custom JS -->
+    <script src="/static/js/script.js"></script>
+
+    <!-- Dark Mode & Settings Scripts -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const toggle = document.getElementById('darkModeToggle');
+            const htmlNode = document.documentElement;
+            const theme = localStorage.getItem('theme');
+            
+            if (theme === 'dark') {
+                htmlNode.setAttribute('data-bs-theme', 'dark');
+                toggle.checked = true;
+            }
+
+            toggle.addEventListener('change', function() {
+                if(this.checked) {
+                    htmlNode.setAttribute('data-bs-theme', 'dark');
+                    localStorage.setItem('theme', 'dark');
+                } else {
+                    htmlNode.setAttribute('data-bs-theme', 'light');
+                    localStorage.setItem('theme', 'light');
+                }
+            });
+        });
+
+        // Google Translate Widget Initialization
+        function googleTranslateElementInit() {
+            new google.translate.TranslateElement({
+                pageLanguage: 'en',
+                includedLanguages: 'en,ml,hi,ar,ta,te',
+                layout: google.translate.TranslateElement.InlineLayout.SIMPLE
+            }, 'google_translate_element');
+        }
+    </script>
+    <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

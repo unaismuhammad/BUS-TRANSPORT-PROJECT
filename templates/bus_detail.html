@@ -1,0 +1,122 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Home</a></li>
+        <li class="breadcrumb-item active">Bus Details</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-0 mb-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <span class="badge bg-primary mb-2">{{ bus.bus_number }}</span>
+                        <h2 class="fw-bold">{{ bus.bus_name }}</h2>
+                        <p class="text-muted"><i class="fas fa-route me-2"></i>{{ bus.route.name }}</p>
+                    </div>
+                    <div class="text-end">
+                        <span
+                            class="badge {% if bus.status == 'RUNNING' %}bg-success{% elif bus.status == 'DELAYED' %}bg-danger{% else %}bg-secondary{% endif %} p-2">
+                            {{ bus.get_status_display }}
+                        </span>
+                        <p class="small text-muted mt-2">Last updated: {{ bus.location.last_updated|timesince }} ago</p>
+                    </div>
+                </div>
+
+                <div class="route-map mb-5">
+                    <h5 class="fw-bold mb-4">Route Progress</h5>
+                    <div class="timeline">
+                        {% for stop in stops %}
+                        <div class="timeline-item {% if forloop.counter <= 3 %}active{% endif %}">
+                            <div class="timeline-marker"></div>
+                            <div class="timeline-content">
+                                <h6 class="fw-bold mb-0">{{ stop.name }}</h6>
+                                <p class="small text-muted">Arrival: Scheduled 10:{{ forloop.counter }}0 AM</p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card shadow-sm border-0 mb-4 bg-primary text-white">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Service Summary</h5>
+                <hr class="bg-white">
+                <div class="mb-3">
+                    <p class="small mb-1 opacity-75">Current Location</p>
+                    <p class="fw-bold">{{ bus.location.current_stop.name|default:"Departed Terminal" }}</p>
+                </div>
+                <div class="mb-3">
+                    <p class="small mb-1 opacity-75">Next Stop</p>
+                    <p class="fw-bold">{{ bus.location.next_stop.name|default:"N/A" }}</p>
+                </div>
+                <div>
+                    <p class="small mb-1 opacity-75">Estimated Arrival</p>
+                    <h3 class="fw-bold">12 mins</h3>
+                </div>
+
+                <!-- Map Area -->
+                <div class="mt-4 rounded shadow-sm overflow-hidden bg-white" style="height: 200px;">
+                    <div id="busMap" style="width: 100%; height: 100%;"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-0">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3">Operator Info</h5>
+                <div class="d-flex align-items-center mb-3">
+                    <div class="bg-light rounded-circle p-3 me-3">
+                        <i class="fas fa-user-tie text-primary"></i>
+                    </div>
+                    <div>
+                        <h6 class="mb-0 fw-bold">John Doe</h6>
+                        <p class="small text-muted mb-0">Driver ID: #8821</p>
+                    </div>
+                </div>
+                <button class="btn btn-outline-primary btn-sm w-100">Contact Operator</button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        var map = L.map('busMap').setView([10.8505, 76.2711], 7); // Default to Kerala
+
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(map);
+
+        {% if bus.location.current_stop.name %}
+        var stopName = "{{ bus.location.current_stop.name }}, Kerala, India";
+        fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(stopName)}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data && data.length > 0) {
+                    var lat = parseFloat(data[0].lat);
+                    var lon = parseFloat(data[0].lon);
+                    map.setView([lat, lon], 13);
+                    L.marker([lat, lon]).addTo(map)
+                        .bindPopup("<b>{{ bus.location.current_stop.name }}</b><br>Current Location")
+                        .openPopup();
+                }
+            })
+            .catch(e => console.error("Geocoding failed:", e));
+        {% else %}
+        map.setView([10.8505, 76.2711], 7);
+        {% endif %}
+    });
+</script>
+{% endblock %}
