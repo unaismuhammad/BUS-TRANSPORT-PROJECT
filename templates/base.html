@@ -19,7 +19,7 @@
     <!-- Navbar -->
     <nav class="navbar navbar-expand-lg sticky-top">
         <div class="container">
-            <a class="navbar-brand d-flex align-items-center" href="/">
+            <a class="navbar-brand d-flex align-items-center" href="{% url 'routes' %}">
                 <i class="fas fa-bus-alt me-2 text-primary fs-3"></i>
                 <span class="fw-bold fs-4">SmartTransport</span>
             </a>
@@ -29,16 +29,65 @@
             <div class="collapse navbar-collapse" id="navbarNav">
                 <ul class="navbar-nav ms-auto">
                     <li class="nav-item">
-                        <a class="nav-link {% if active_page == 'home' %}active fw-bold{% endif %}" href="/">Tracking</a>
+                        <a class="nav-link {% if active_page == 'routes' %}active fw-bold{% endif %}" href="{% url 'routes' %}">Routes</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if active_page == 'routes' %}active fw-bold{% endif %}" href="/routes/">Routes</a>
+                        <a class="nav-link {% if active_page == 'home' %}active fw-bold{% endif %}" href="{% url 'home' %}">Bus Ticket Booking</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link {% if active_page == 'notifications' %}active fw-bold{% endif %}" href="/notifications/">Alerts</a>
+                        <a class="nav-link {% if active_page == 'notifications' %}active fw-bold{% endif %}" href="{% url 'notifications' %}">Alerts</a>
                     </li>
+                    {% if user.is_authenticated and user.is_staff %}
                     <li class="nav-item">
                         <a class="nav-link" href="/admin/">Admin</a>
+                    </li>
+                    {% endif %}
+                    <li class="nav-item dropdown ms-lg-2 mt-2 mt-lg-0">
+                        <a class="nav-link dropdown-toggle btn btn-outline-secondary rounded-pill btn-sm d-flex align-items-center px-3 py-2 fw-medium border-0 shadow-sm" style="background-color: var(--bs-body-bg);" href="#" id="profileDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle me-2 fs-5 text-primary"></i> 
+                            {% if user.is_authenticated %}
+                                {{ user.username }}
+                            {% else %}
+                                Account
+                            {% endif %}
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0 rounded-3 mt-2" aria-labelledby="profileDropdown">
+                            {% if user.is_authenticated %}
+                                <li>
+                                    <div class="px-3 py-2">
+                                        <div class="fw-bold">{{ user.username }}</div>
+                                        <div class="text-muted small">One Profile</div>
+                                    </div>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item rounded d-flex align-items-center fw-medium" href="{% url 'my_bookings' %}">
+                                        <i class="fas fa-history me-2 text-primary"></i>My Bookings
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <form action="{% url 'logout' %}" method="post" class="px-2 pb-1 mb-0">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item rounded text-danger d-flex align-items-center fw-medium">
+                                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                        </button>
+                                    </form>
+                                </li>
+                            {% else %}
+                                <li>
+                                    <a class="dropdown-item rounded d-flex align-items-center fw-medium m-1 w-auto" href="{% url 'my_bookings' %}">
+                                        <i class="fas fa-history me-2 text-primary"></i>My Bookings
+                                    </a>
+                                </li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li>
+                                    <a class="dropdown-item rounded d-flex align-items-center fw-medium m-1 w-auto" href="#" data-bs-toggle="modal" data-bs-target="#loginModal">
+                                        <i class="fas fa-sign-in-alt me-2 text-primary"></i>Login
+                                    </a>
+                                </li>
+                            {% endif %}
+                        </ul>
                     </li>
                     <li class="nav-item ms-lg-3 mt-2 mt-lg-0">
                         <button class="btn btn-outline-primary rounded-pill btn-sm d-flex align-items-center px-3 py-2 fw-medium" data-bs-toggle="modal" data-bs-target="#settingsModal">
@@ -64,20 +113,98 @@
                     </div>
                 </div>
             </div>
-            <a href="/notifications/" class="btn btn-sm btn-outline-light ms-3 text-nowrap">View All</a>
+            <a href="{% url 'notifications' %}" class="btn btn-sm btn-outline-light ms-3 text-nowrap">View All</a>
         </div>
     </div>
     {% endif %}
 
     <!-- Main Content -->
     <main class="container py-4">
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show rounded-3 shadow-sm mb-4" role="alert">
+                    <i class="fas {% if message.tags == 'success' %}fa-check-circle{% else %}fa-info-circle{% endif %} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
         {% block content %}{% endblock %}
     </main>
 
     <!-- Footer -->
-    <footer class="bg-dark text-light py-4 mt-5">
-        <div class="container text-center">
-            <p class="mb-0">&copy; 2026 Smart Public Transport Tracking System. All rights reserved.</p>
+    <footer class="footer-section py-5 mt-5">
+        <div class="container">
+            <div class="row g-4">
+                <!-- Branding & Info Column -->
+                <div class="col-lg-4 col-md-6">
+                    <div class="d-flex align-items-center mb-3">
+                        <i class="fas fa-bus-alt me-2 text-primary fs-3"></i>
+                        <span class="fw-bold fs-4 text-white">SmartTransport</span>
+                    </div>
+                    <p class="text-muted small">
+                        Smart Public Transport Tracking System is dedicated to improving commuting experiences by providing real-time bus tracking, route mapping, and ticket booking in one seamless dashboard.
+                    </p>
+                    <div class="d-flex gap-3 mt-3">
+                        <a href="#" class="text-muted text-primary-hover"><i class="fab fa-facebook-f fs-5"></i></a>
+                        <a href="#" class="text-muted text-primary-hover"><i class="fab fa-twitter fs-5"></i></a>
+                        <a href="#" class="text-muted text-primary-hover"><i class="fab fa-instagram fs-5"></i></a>
+                        <a href="#" class="text-muted text-primary-hover"><i class="fab fa-linkedin-in fs-5"></i></a>
+                    </div>
+                </div>
+
+                <!-- Quick Links Column -->
+                <div class="col-lg-2 col-md-6 col-6">
+                    <h6 class="text-white fw-bold mb-3">Quick Links</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><a href="{% url 'home' %}" class="text-muted text-decoration-none text-primary-hover"><i class="fas fa-chevron-right me-1 small"></i>Book Ticket</a></li>
+                        <li class="mb-2"><a href="{% url 'routes' %}" class="text-muted text-decoration-none text-primary-hover"><i class="fas fa-chevron-right me-1 small"></i>Routes & Stops</a></li>
+                        <li class="mb-2"><a href="{% url 'notifications' %}" class="text-muted text-decoration-none text-primary-hover"><i class="fas fa-chevron-right me-1 small"></i>Alerts</a></li>
+                        <li class="mb-2"><a href="{% url 'my_bookings' %}" class="text-muted text-decoration-none text-primary-hover"><i class="fas fa-chevron-right me-1 small"></i>My Bookings</a></li>
+                    </ul>
+                </div>
+
+                <!-- Support & Help Column -->
+                <div class="col-lg-3 col-md-6 col-6">
+                    <h6 class="text-white fw-bold mb-3">Help & Support</h6>
+                    <ul class="list-unstyled small">
+                        <li class="mb-2"><a href="#" class="text-muted text-decoration-none text-primary-hover">FAQs</a></li>
+                        <li class="mb-2"><a href="#" class="text-muted text-decoration-none text-primary-hover">Privacy Policy</a></li>
+                        <li class="mb-2"><a href="#" class="text-muted text-decoration-none text-primary-hover">Terms & Conditions</a></li>
+                        <li class="mb-2"><a href="#" class="text-muted text-decoration-none text-primary-hover">Contact Support</a></li>
+                    </ul>
+                </div>
+
+                <!-- Contact & Newsletter Column -->
+                <div class="col-lg-3 col-md-6">
+                    <h6 class="text-white fw-bold mb-3">Contact Info</h6>
+                    <ul class="list-unstyled small text-muted">
+                        <li class="d-flex align-items-center mb-2">
+                            <i class="fas fa-map-marker-alt text-primary me-2"></i>
+                            <span>Central Bus Terminal, Kochi</span>
+                        </li>
+                        <li class="d-flex align-items-center mb-2">
+                            <i class="fas fa-phone-alt text-primary me-2"></i>
+                            <span>+91 98765 43210</span>
+                        </li>
+                        <li class="d-flex align-items-center mb-2">
+                            <i class="fas fa-envelope text-primary me-2"></i>
+                            <span>support@smarttransport.com</span>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+
+            <hr class="border-secondary my-4">
+
+            <div class="row align-items-center">
+                <div class="col-md-6 text-center text-md-start">
+                    <p class="mb-0 text-muted small">&copy; 2026 Smart Public Transport Tracking System. All rights reserved.</p>
+                </div>
+                <div class="col-md-6 text-center text-md-end mt-2 mt-md-0">
+                    <span class="badge bg-secondary-subtle text-muted border px-3 py-2">Version 1.0.0</span>
+                </div>
+            </div>
         </div>
     </footer>
 
@@ -119,6 +246,69 @@
                 </div>
                 <div class="modal-footer border-0 p-3" style="background-color: var(--bs-body-bg);">
                     <button type="button" class="btn btn-primary w-100 rounded-pill fw-bold" data-bs-dismiss="modal">Save Preferences</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Realistic Login Modal -->
+    <div class="modal fade" id="loginModal" tabindex="-1" aria-labelledby="loginModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+                <div class="modal-header bg-primary text-white border-0 p-4 pb-3">
+                    <div class="w-100 text-center position-relative">
+                        <i class="fas fa-bus-alt mb-2" style="font-size: 2.5rem;"></i>
+                        <h4 class="modal-title fw-bold" id="loginModalLabel">Welcome Back</h4>
+                        <button type="button" class="btn-close btn-close-white position-absolute top-0 end-0" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                </div>
+                <div class="modal-body p-4 p-md-5 pt-4" style="background-color: var(--bs-body-bg);">
+                    <p class="text-center text-muted mb-4 small">Sign in to your account to continue</p>
+                    
+                    <form action="{% url 'login' %}" method="post">
+                        {% csrf_token %}
+                        <div class="form-floating mb-3">
+                            <input type="text" class="form-control bg-light border-0" id="modal-username" name="username" placeholder="Username" required>
+                            <label for="modal-username" class="text-muted"><i class="fas fa-user me-2"></i>Username</label>
+                        </div>
+                        <div class="form-floating mb-3">
+                            <input type="password" class="form-control bg-light border-0" id="modal-password" name="password" placeholder="Password" required>
+                            <label for="modal-password" class="text-muted"><i class="fas fa-lock me-2"></i>Password</label>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mb-4 small">
+                            <div class="form-check">
+                                <input class="form-check-input shadow-none" type="checkbox" value="" id="rememberMe">
+                                <label class="form-check-label text-muted" for="rememberMe">
+                                    Remember me
+                                </label>
+                            </div>
+                            <a href="#" class="text-decoration-none text-primary fw-medium">Forgot password?</a>
+                        </div>
+                        
+                        <button type="submit" class="btn btn-primary btn-lg w-100 fw-bold rounded-pill shadow-sm mb-4">
+                            Sign In
+                        </button>
+                        <input type="hidden" name="next" value="{{ request.path }}">
+                    </form>
+                    
+                    <div class="position-relative mb-4">
+                        <hr class="text-muted">
+                        <span class="position-absolute top-50 start-50 translate-middle px-2 small text-muted" style="background-color: var(--bs-body-bg) !important;">Or continue with</span>
+                    </div>
+                    
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light border flex-grow-1 rounded-pill fw-medium text-muted">
+                            <i class="fab fa-google text-danger me-2"></i> Google
+                        </button>
+                        <button type="button" class="btn btn-light border flex-grow-1 rounded-pill fw-medium text-muted">
+                            <i class="fab fa-apple text-dark me-2"></i> Apple
+                        </button>
+                    </div>
+                    
+                    <div class="text-center mt-4 small text-muted">
+                        Don't have an account? <a href="#" class="text-decoration-none text-primary fw-bold">Sign up</a>
+                    </div>
                 </div>
             </div>
         </div>

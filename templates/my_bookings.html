@@ -1,0 +1,108 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/" class="text-primary text-decoration-none">Home</a></li>
+        <li class="breadcrumb-item active" aria-current="page">My Booking History</li>
+    </ol>
+</nav>
+
+<div class="row">
+    <div class="col-12 mb-4">
+        <h1 class="display-6 fw-bold text-dark"><i class="fas fa-history text-primary me-2"></i>My Booking History</h1>
+        <p class="text-muted">View all your past and active bus ticket bookings, print tickets, or cancel active bookings.</p>
+    </div>
+</div>
+
+<div class="row g-4">
+    {% for booking in bookings %}
+    <div class="col-lg-6 col-md-12">
+        <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+            <!-- Header card section -->
+            <div class="p-4 text-white d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));">
+                <div>
+                    <h4 class="fw-bold mb-1">{{ booking.bus.operator_name }}</h4>
+                    <span class="small opacity-75">{{ booking.bus.bus_type }} | Bus: {{ booking.bus.bus_number }}</span>
+                </div>
+                <div class="text-end">
+                    {% if booking.status == 'CONFIRMED' %}
+                        <span class="badge bg-success px-3 py-2 fw-bold text-uppercase fs-6 shadow-sm">Confirmed</span>
+                    {% else %}
+                        <span class="badge bg-secondary px-3 py-2 fw-bold text-uppercase fs-6 shadow-sm">Cancelled</span>
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                <!-- Journey endpoints -->
+                <div class="row g-3 mb-3 border-bottom pb-3">
+                    <div class="col-sm-6 border-end">
+                        <label class="small text-muted fw-bold mb-1 d-block">BOARDING POINT</label>
+                        <h6 class="fw-bold text-dark mb-1">{{ booking.boarding_point }}</h6>
+                        <span class="small text-muted"><i class="far fa-clock me-1"></i> Departure: {{ booking.bus.departure_time|time:"H:i" }}</span>
+                    </div>
+                    <div class="col-sm-6 ps-sm-3">
+                        <label class="small text-muted fw-bold mb-1 d-block">DROPPING POINT</label>
+                        <h6 class="fw-bold text-dark mb-1">{{ booking.dropping_point }}</h6>
+                        <span class="small text-muted"><i class="far fa-clock me-1"></i> Arrival: {{ booking.bus.arrival_time|time:"H:i" }}</span>
+                    </div>
+                </div>
+
+                <div class="row g-3 mb-3 border-bottom pb-3">
+                    <div class="col-sm-6 border-end">
+                        <label class="small text-muted fw-bold mb-1 d-block">TRAVEL DATE</label>
+                        <h6 class="fw-bold text-dark mb-0"><i class="far fa-calendar-alt text-primary me-2"></i>{{ booking.travel_date|date:"D, d M Y" }}</h6>
+                    </div>
+                    <div class="col-sm-6 ps-sm-3">
+                        <label class="small text-muted fw-bold mb-1 d-block">BOOKED ON</label>
+                        <span class="small text-muted">{{ booking.booking_date|date:"d M Y, H:i" }}</span>
+                    </div>
+                </div>
+
+                <!-- Passenger Details list -->
+                <div class="mb-4">
+                    <label class="small text-muted fw-bold mb-2 d-block">PASSENGERS & SEATS</label>
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for passenger in booking.passengers.all %}
+                        <span class="badge bg-light text-dark border px-3 py-2 rounded-pill fw-normal d-flex align-items-center shadow-2xs">
+                            <i class="fas fa-chair me-2 text-primary"></i>
+                            <strong>{{ passenger.name }}</strong> &nbsp;(Seat {{ passenger.seat_number }})
+                        </span>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Footer Summary info -->
+                <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded-3 mt-3">
+                    <div>
+                        <span class="text-muted small d-block">TOTAL FARE</span>
+                        <h4 class="fw-bold text-primary mb-0">₹{{ booking.total_fare }}</h4>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <a href="{% url 'booking_confirmation' booking.id %}" class="btn btn-outline-secondary btn-sm px-3 py-2 rounded-pill fw-bold">
+                            <i class="fas fa-ticket-alt me-1"></i>View Ticket
+                        </a>
+                        {% if booking.status == 'CONFIRMED' %}
+                        <form action="{% url 'cancel_booking' booking.id %}" method="POST" class="mb-0" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-outline-danger btn-sm px-3 py-2 rounded-pill fw-bold">
+                                <i class="fas fa-times me-1"></i>Cancel Booking
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12 text-center py-5 bg-white rounded-4 shadow-sm border mt-3">
+        <i class="fas fa-ticket-alt fs-1 text-muted mb-3 d-block"></i>
+        <h4 class="fw-bold text-dark">No Bookings Found</h4>
+        <p class="text-muted">You haven't booked any bus tickets yet. Start planning your journey now!</p>
+        <a href="/" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold mt-2 shadow-sm">Book Bus Ticket</a>
+    </div>
+    {% endfor %}
+</div>
+{% endblock %}

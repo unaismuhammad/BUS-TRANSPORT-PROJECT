@@ -1,4 +1,5 @@
 from django.db import models
+from django.contrib.auth.models import User
 
 class Route(models.Model):
     name = models.CharField(max_length=100)
@@ -31,6 +32,16 @@ class Bus(models.Model):
     route = models.ForeignKey(Route, related_name='buses', on_delete=models.CASCADE)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='RUNNING')
     
+    # Booking & Schedule details
+    operator_name = models.CharField(max_length=100, default="RedBus Express")
+    bus_type = models.CharField(max_length=100, default="AC Seater (2+2)")
+    departure_time = models.TimeField(default="08:00:00")
+    arrival_time = models.TimeField(default="12:00:00")
+    fare = models.DecimalField(max_digits=10, decimal_places=2, default=500.00)
+    rating = models.DecimalField(max_digits=3, decimal_places=1, default=4.2)
+    amenities = models.CharField(max_length=255, default="Charging Point, Wi-Fi, Water Bottle")
+    total_seats = models.IntegerField(default=40)
+    
     def __str__(self):
         return f"{self.bus_number} - {self.bus_name}"
 
@@ -59,3 +70,37 @@ class Notification(models.Model):
 
     def __str__(self):
         return self.title
+
+class Booking(models.Model):
+    STATUS_CHOICES = [
+        ('CONFIRMED', 'Confirmed'),
+        ('CANCELLED', 'Cancelled'),
+    ]
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True)
+    bus = models.ForeignKey(Bus, on_delete=models.CASCADE, related_name='bookings')
+    travel_date = models.DateField()
+    email = models.EmailField()
+    phone = models.CharField(max_length=15)
+    boarding_point = models.CharField(max_length=100)
+    dropping_point = models.CharField(max_length=100)
+    total_fare = models.DecimalField(max_digits=10, decimal_places=2)
+    booking_date = models.DateTimeField(auto_now_add=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='CONFIRMED')
+
+    def __str__(self):
+        return f"Booking #{self.id} - {self.bus.bus_name} on {self.travel_date}"
+
+class Passenger(models.Model):
+    GENDER_CHOICES = [
+        ('M', 'Male'),
+        ('F', 'Female'),
+        ('O', 'Other'),
+    ]
+    booking = models.ForeignKey(Booking, on_delete=models.CASCADE, related_name='passengers')
+    name = models.CharField(max_length=100)
+    age = models.IntegerField()
+    gender = models.CharField(max_length=10, choices=GENDER_CHOICES)
+    seat_number = models.CharField(max_length=10)
+
+    def __str__(self):
+        return f"{self.name} - Seat {self.seat_number}"

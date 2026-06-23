@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .text-blue {
+        color: #0d47a1 !important;
+    }
+    .bg-blue {
+        background-color: #0d47a1 !important;
+        color: white !important;
+    }
+    .btn-blue {
+        background-color: #0d47a1 !important;
+        border-color: #0d47a1 !important;
+        color: white !important;
+        transition: all 0.3s ease;
+    }
+    .btn-blue:hover, .btn-blue:focus, .btn-blue:active {
+        background-color: #1a237e !important;
+        border-color: #1a237e !important;
+        color: white !important;
+    }
+</style>
+
+<nav aria-label="breadcrumb">
+    <ol class="breadcrumb">
+        <li class="breadcrumb-item"><a href="/">Home</a></li>
+        <li class="breadcrumb-item active" aria-current="page">Passenger Details</li>
+    </ol>
+</nav>
+
+<div class="row g-4">
+    <!-- Left Column: Passenger Info Form -->
+    <div class="col-lg-8">
+        <div class="card border-0 shadow-sm rounded-4 mb-4">
+            <div class="card-header bg-white border-0 pt-4 px-4 pb-0">
+                <h4 class="fw-bold text-dark"><i class="fas fa-users text-blue me-2"></i>Passenger Information</h4>
+                <p class="text-muted small">Please enter details exactly as they appear on official IDs.</p>
+            </div>
+            
+            <div class="card-body p-4">
+                <form action="{% url 'book_seats' %}" method="POST" class="needs-validation" novalidate>
+                    {% csrf_token %}
+                    <input type="hidden" name="bus_id" value="{{ bus.id }}">
+                    <input type="hidden" name="date" value="{{ date_str }}">
+                    <input type="hidden" name="seats" value="{{ seats|join:',' }}">
+                    <input type="hidden" name="boarding_point" value="{{ boarding_point }}">
+                    <input type="hidden" name="dropping_point" value="{{ dropping_point }}">
+                    
+                    {% for seat in seats %}
+                    <div class="p-3 mb-4 rounded-3 border bg-light position-relative">
+                        <div class="position-absolute top-0 end-0 m-3">
+                            <span class="badge bg-blue px-3 py-2 fs-6">Seat {{ seat }}</span>
+                        </div>
+                        
+                        <h5 class="fw-bold mb-3 text-secondary">Passenger for Seat {{ seat }}</h5>
+                        
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="name_{{ seat }}" class="form-label small fw-bold text-muted">Full Name</label>
+                                <input type="text" class="form-control border-0 shadow-sm py-2 px-3 bg-white" id="name_{{ seat }}" name="name_{{ seat }}" placeholder="Enter Full Name" required>
+                                <div class="invalid-feedback">Name is required.</div>
+                            </div>
+                            
+                            <div class="col-md-3">
+                                <label for="age_{{ seat }}" class="form-label small fw-bold text-muted">Age</label>
+                                <input type="number" class="form-control border-0 shadow-sm py-2 px-3 bg-white" id="age_{{ seat }}" name="age_{{ seat }}" placeholder="Age" min="1" max="120" required>
+                                <div class="invalid-feedback">Age is required.</div>
+                            </div>
+                            
+                            <div class="col-md-3">
+                                <label for="gender_{{ seat }}" class="form-label small fw-bold text-muted">Gender</label>
+                                <select class="form-select border-0 shadow-sm py-2 px-3 bg-white" id="gender_{{ seat }}" name="gender_{{ seat }}" required>
+                                    <option value="" disabled selected>Select</option>
+                                    <option value="M">Male</option>
+                                    <option value="F">Female</option>
+                                    <option value="O">Other</option>
+                                </select>
+                                <div class="invalid-feedback">Gender is required.</div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                    
+                    <h4 class="fw-bold text-dark mt-5 mb-3"><i class="fas fa-address-book text-blue me-2"></i>Contact Details</h4>
+                    <p class="text-muted small">Your booking ticket details will be sent to these contacts.</p>
+                    
+                    <div class="row g-3 p-3 rounded-3 border bg-light mb-4">
+                        <div class="col-md-6">
+                            <label for="email" class="form-label small fw-bold text-muted">Email Address</label>
+                            <input type="email" class="form-control border-0 shadow-sm py-2 px-3 bg-white" id="email" name="email" placeholder="email@example.com" value="{{ request.user.email }}" required>
+                            <div class="invalid-feedback">Please enter a valid email.</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label small fw-bold text-muted">Phone Number</label>
+                            <input type="tel" class="form-control border-0 shadow-sm py-2 px-3 bg-white" id="phone" name="phone" placeholder="e.g. +91 9876543210" required>
+                            <div class="invalid-feedback">Please enter a phone number.</div>
+                        </div>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-blue btn-lg w-100 py-3 fw-bold text-uppercase mt-4 shadow-sm">
+                        <i class="fas fa-lock me-2"></i>Confirm and Book Ticket
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Right Column: Trip summary Card -->
+    <div class="col-lg-4">
+        <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 90px; z-index: 10;">
+            <div class="card-body p-4">
+                <h5 class="fw-bold mb-3 text-dark border-bottom pb-2">Journey Details</h5>
+                
+                <h4 class="fw-bold text-primary mb-1">{{ bus.operator_name }}</h4>
+                <p class="text-muted small mb-3">{{ bus.bus_type }} | Bus: {{ bus.bus_number }}</p>
+                
+                <div class="d-flex align-items-center gap-3 mb-4 bg-light p-3 rounded-3">
+                    <i class="far fa-calendar-alt text-blue fs-3"></i>
+                    <div>
+                        <p class="small text-muted mb-0">Date of Journey</p>
+                        <h6 class="fw-bold mb-0 text-dark">{{ travel_date|date:"D, d M Y" }}</h6>
+                    </div>
+                </div>
+                
+                <div class="timeline-summary mb-4">
+                    <div class="d-flex align-items-start mb-3">
+                        <i class="fas fa-circle text-success mt-1 me-3 small" style="font-size: 0.7rem;"></i>
+                        <div>
+                            <h6 class="fw-bold mb-0 text-dark">{{ bus.departure_time|time:"H:i" }}</h6>
+                            <span class="small text-muted">Boarding: {{ boarding_point }}</span>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-start">
+                        <i class="fas fa-map-marker-alt text-blue mt-1 me-3"></i>
+                        <div>
+                            <h6 class="fw-bold mb-0 text-dark">{{ bus.arrival_time|time:"H:i" }}</h6>
+                            <span class="small text-muted">Dropping: {{ dropping_point }}</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <h5 class="fw-bold mb-3 text-dark border-bottom pb-2">Fare Breakdown</h5>
+                
+                <div class="d-flex justify-content-between mb-2">
+                    <span class="text-muted">Base Fare (x{{ seats|length }} Seats)</span>
+                    <span class="fw-bold">₹{{ bus.fare }} each</span>
+                </div>
+                
+                <div class="d-flex justify-content-between border-top pt-3 mt-3">
+                    <h5 class="fw-bold mb-0">Total Amount</h5>
+                    <h4 class="fw-bold text-blue mb-0">₹{{ total_fare }}</h4>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Bootstrap validation starter
+(function () {
+  'use strict'
+  var forms = document.querySelectorAll('.needs-validation')
+  Array.prototype.slice.call(forms)
+    .forEach(function (form) {
+      form.addEventListener('submit', function (event) {
+        if (!form.checkValidity()) {
+          event.preventDefault()
+          event.stopPropagation()
+        }
+        form.classList.add('was-validated')
+      }, false)
+    })
+})()
+</script>
+{% endblock %}

@@ -1,0 +1,156 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<style>
+    .text-blue {
+        color: #0d47a1 !important;
+    }
+    .bg-blue {
+        background-color: #0d47a1 !important;
+        color: white !important;
+    }
+    .btn-blue {
+        background-color: #0d47a1 !important;
+        border-color: #0d47a1 !important;
+        color: white !important;
+        transition: all 0.3s ease;
+    }
+    .btn-blue:hover, .btn-blue:focus, .btn-blue:active {
+        background-color: #1a237e !important;
+        border-color: #1a237e !important;
+        color: white !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <!-- Success Banner -->
+        <div class="text-center mb-5 mt-3">
+            <div class="success-checkmark-circle mb-3 d-inline-flex align-items-center justify-content-center bg-success text-white rounded-circle" style="width: 70px; height: 70px; font-size: 2.2rem; animation: pop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);">
+                <i class="fas fa-check"></i>
+            </div>
+            <h2 class="fw-bold text-dark">Booking Confirmed!</h2>
+            <p class="text-muted">Your booking reference number is <strong>#{{ booking.id }}</strong>. A confirmation email has been sent to {{ booking.email }}.</p>
+        </div>
+
+        <!-- Ticket Voucher -->
+        <div class="card border-0 shadow rounded-4 overflow-hidden mb-4 print-ticket-container" id="ticketVoucher" style="background-color: #fff;">
+            <!-- Operator header banner -->
+            <div class="p-4 text-white d-flex justify-content-between align-items-center flex-wrap gap-2" style="background: linear-gradient(135deg, #0d47a1, #1a237e);">
+                <div>
+                    <h3 class="fw-bold mb-1">{{ booking.bus.operator_name }}</h3>
+                    <span class="small opacity-75">{{ booking.bus.bus_type }} | Bus: {{ booking.bus.bus_number }}</span>
+                </div>
+                <div class="text-end">
+                    <span class="badge bg-white text-blue px-3 py-2 fw-bold text-uppercase fs-6">Ticket Confirmed</span>
+                </div>
+            </div>
+
+            <div class="card-body p-4">
+                <!-- Journey segment details -->
+                <div class="row g-4 mb-4 border-bottom pb-4">
+                    <div class="col-sm-6 border-end">
+                        <label class="small text-muted fw-bold mb-1 d-block">BOARDING POINT</label>
+                        <h5 class="fw-bold text-dark mb-0">{{ booking.boarding_point }}</h5>
+                        <p class="small text-muted mb-0"><i class="far fa-clock me-1"></i> Departure: {{ booking.bus.departure_time|time:"H:i" }}</p>
+                    </div>
+                    <div class="col-sm-6 ps-sm-4">
+                        <label class="small text-muted fw-bold mb-1 d-block">DROPPING POINT</label>
+                        <h5 class="fw-bold text-dark mb-0">{{ booking.dropping_point }}</h5>
+                        <p class="small text-muted mb-0"><i class="far fa-clock me-1"></i> Arrival: {{ booking.bus.arrival_time|time:"H:i" }}</p>
+                    </div>
+                </div>
+
+                <div class="row g-4 mb-4 border-bottom pb-4">
+                    <div class="col-sm-6 border-end">
+                        <label class="small text-muted fw-bold mb-1 d-block">TRAVEL DATE</label>
+                        <h5 class="fw-bold text-dark mb-0">{{ booking.travel_date|date:"D, d M Y" }}</h5>
+                    </div>
+                    <div class="col-sm-6 ps-sm-4">
+                        <label class="small text-muted fw-bold mb-1 d-block">CONTACT DETAILS</label>
+                        <p class="mb-0 text-dark fw-bold">{{ booking.phone }}</p>
+                        <span class="small text-muted">{{ booking.email }}</span>
+                    </div>
+                </div>
+
+                <!-- Passengers Details Table -->
+                <h5 class="fw-bold mb-3 text-dark"><i class="fas fa-users me-2 text-blue"></i>Passenger Details</h5>
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Name</th>
+                                <th class="text-center" style="width: 100px;">Age</th>
+                                <th class="text-center" style="width: 100px;">Gender</th>
+                                <th class="text-center" style="width: 150px;">Seat Number</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for passenger in passengers %}
+                            <tr>
+                                <td class="fw-bold text-dark">{{ passenger.name }}</td>
+                                <td class="text-center">{{ passenger.age }}</td>
+                                <td class="text-center">{{ passenger.get_gender_display }}</td>
+                                <td class="text-center"><span class="badge bg-blue text-white px-3 py-1 fs-6">{{ passenger.seat_number }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Footer Summary info -->
+                <div class="d-flex justify-content-between align-items-center bg-light p-3 rounded-3 mt-4">
+                    <div>
+                        <span class="text-muted small d-block">PAYMENT MODE</span>
+                        <span class="fw-bold text-dark">Online Paid</span>
+                    </div>
+                    <div class="text-end">
+                        <span class="text-muted small d-block">TOTAL FARE</span>
+                        <h3 class="fw-bold text-blue mb-0">₹{{ booking.total_fare }}</h3>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Cutout Ticket bottom dot decoration -->
+            <div class="position-relative d-print-none" style="height: 10px; background-color: var(--bs-light-bg);">
+                <div class="position-absolute bg-light rounded-circle" style="width: 20px; height: 20px; top: -10px; left: -10px; z-index: 10;"></div>
+                <div class="position-absolute bg-light rounded-circle" style="width: 20px; height: 20px; top: -10px; right: -10px; z-index: 10;"></div>
+                <div class="w-100 border-top border-dashed" style="margin-top: 5px;"></div>
+            </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex gap-3 justify-content-center mb-5 d-print-none">
+            <a href="/" class="btn btn-outline-secondary btn-lg px-4 rounded-pill fw-bold">
+                <i class="fas fa-home me-2"></i>Go to Home
+            </a>
+            <button onclick="window.print();" class="btn btn-blue btn-lg px-4 rounded-pill fw-bold">
+                <i class="fas fa-print me-2"></i>Print Ticket
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+@keyframes pop {
+    0% { transform: scale(0); }
+    100% { transform: scale(1); }
+}
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    .print-ticket-container, .print-ticket-container * {
+        visibility: visible;
+    }
+    .print-ticket-container {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: 1px solid #000 !important;
+    }
+}
+</style>
+{% endblock %}

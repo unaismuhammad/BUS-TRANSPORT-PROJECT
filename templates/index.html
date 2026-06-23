@@ -1,126 +1,489 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="row mb-4">
-    <div class="col-md-6 mb-4 mb-md-0 d-flex flex-column justify-content-center">
-        <h1 class="display-6 fw-bold">Active Fleet Status</h1>
-        <p class="text-muted">Real-time location and estimated arrival times for all active buses.</p>
-    </div>
-    <div class="col-md-6">
-       
-        <div class="card border-0 shadow-sm rounded-4 mb-3" style="background-color: #fff;">
-            <div class="card-body p-4 position-relative">
-                <form method="GET" action="{% url 'home' %}">
-                    <input type="hidden" name="bus_no" value="{{ bus_no|default_if_none:'' }}">
-                    <div class="position-relative mb-3">
-                        <div class="d-flex align-items-center mb-3">
-                            <i class="fas fa-circle text-dark me-3" style="font-size: 0.5rem;" aria-hidden="true"></i>
-                            <input type="text" class="form-control border-top-0 border-end-0 border-start-0 rounded-0 shadow-none ps-0 pb-2 bg-transparent" placeholder="From" name="from" id="fromInput" value="{{ from_point|default_if_none:'' }}">
-                        </div>
-                        
-                        <div class="position-absolute" style="left: 0.22rem; top: 1.5rem; bottom: 1.5rem; border-left: 1px dashed #ced4da;"></div>
-
-                        <div class="d-flex align-items-center">
-                            <i class="fas fa-map-marker-alt text-dark me-3" aria-hidden="true"></i>
-                            <input type="text" class="form-control border-top-0 border-end-0 border-start-0 rounded-0 shadow-none ps-0 pb-2 bg-transparent" placeholder="Destination" name="to" id="toInput" value="{{ to_point|default_if_none:'' }}">
-                        </div>
-                        
-                        <button type="button" class="btn btn-white rounded-circle position-absolute shadow-sm bg-white d-flex align-items-center justify-content-center border" style="right: 1rem; top: 50%; transform: translateY(-50%); width: 45px; height: 45px; z-index: 10;" onclick="let f=document.getElementById('fromInput'); let t=document.getElementById('toInput'); let temp=f.value; f.value=t.value; t.value=temp;" title="Swap locations">
-                            <i class="fas fa-exchange-alt" style="transform: rotate(90deg);" aria-hidden="true"></i>
-                        </button>
-                    </div>
-                    
-                    <button type="submit" class="btn btn-primary w-100 rounded-3 fw-bold py-2 mt-2" style="font-size: 1.1rem;">Search Trips</button>
-                </form>
-            </div>
-        </div>
+<!-- redBus-style Header Search Container -->
+<div class="search-section py-5 mb-5 rounded-4 position-relative overflow-hidden shadow-sm" style="background: linear-gradient(135deg, var(--primary-color), var(--primary-dark)); color: white;">
+    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-10" style="background-image: url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22 viewBox=%220 0 80 80%22%3E%3Cg fill=%22%23ffffff%22 fill-opacity=%220.4%22%3E%3Cpath fill-rule=%22evenodd%22 d=%22M11 18c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm48 25c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zM11 61c3.866 0 7-3.134 7-7s-3.134-7-7-7-7 3.134-7 7 3.134 7 7 7zm74-2c0 3.866-3.134 7-7 7s-7-3.134-7-7 3.134-7 7-7 7 3.134 7 7zM34 26c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm0 40c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM56 11c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm0 56c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM11 26c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zm0 40c1.657 0 3-1.343 3-3s-1.343-3-3-3-3 1.343-3 3 1.343 3 3 3zM8 43c0 1.657-1.343 3-3 3s-3-1.343-3-3 1.343-3 3-3 3 1.343 3 3zm76 0c0 1.657-1.343 3-3 3s-3-1.343-3-3 1.343-3 3-3 3 1.343 3 3z%22/%3E%3C/g%3E%3C/svg%3E');"></div>
+    <div class="container position-relative px-4">
+        <h1 class="display-5 fw-bold mb-2">Book Bus Tickets</h1>
+        <p class="fs-5 opacity-90 mb-4">Compare and book tickets from top bus operators in one place.</p>
         
-      
-        <form method="GET" action="{% url 'home' %}">
-            <input type="hidden" name="from" value="{{ from_point|default_if_none:'' }}">
-            <input type="hidden" name="to" value="{{ to_point|default_if_none:'' }}">
-            <div class="input-group shadow-sm rounded-pill overflow-hidden bg-white border">
-                <span class="input-group-text bg-transparent border-0 ps-3">
-                    <i class="fas fa-search text-primary fs-5" aria-hidden="true"></i>
-                </span>
-                <input type="text" class="form-control border-0 py-2 shadow-none bg-transparent" placeholder="Search by Bus No." name="bus_no" value="{{ bus_no|default_if_none:'' }}">
-                {% if bus_no %}
-                <a href="{% url 'home' %}" class="btn btn-link text-secondary text-decoration-none">
-                    <i class="fas fa-times" aria-hidden="true"></i>
-                </a>
-                {% endif %}
-                <button type="submit" class="d-none"></button>
+        <form method="GET" action="{% url 'home' %}" class="bg-white p-3 rounded-4 shadow-lg row g-2 text-dark">
+            <div class="col-md-3">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-0"><i class="fas fa-bus text-muted"></i></span>
+                    <input type="text" class="form-control border-0 bg-transparent py-3 shadow-none" placeholder="From Station" name="from" id="fromSearchInput" value="{{ from_point }}" required>
+                </div>
             </div>
             
-            {% if from_point or to_point %}
-            <div class="mt-2 text-end">
-                <a href="{% url 'home' %}" class="btn btn-sm btn-outline-secondary rounded-pill">Clear Route Filters</a>
+            <div class="col-md-1 d-flex align-items-center justify-content-center">
+                <button type="button" class="btn btn-outline-secondary rounded-circle border-0 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;" onclick="let f=document.getElementById('fromSearchInput'); let t=document.getElementById('toSearchInput'); let tmp=f.value; f.value=t.value; t.value=tmp;" title="Swap Stations">
+                    <i class="fas fa-exchange-alt" style="color: var(--primary-color);"></i>
+                </button>
             </div>
-            {% endif %}
+            
+            <div class="col-md-3">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-0"><i class="fas fa-map-marker-alt text-muted"></i></span>
+                    <input type="text" class="form-control border-0 bg-transparent py-3 shadow-none" placeholder="To Station" name="to" id="toSearchInput" value="{{ to_point }}" required>
+                </div>
+            </div>
+            
+            <div class="col-md-3 border-start">
+                <div class="input-group">
+                    <span class="input-group-text bg-transparent border-0"><i class="far fa-calendar-alt text-muted"></i></span>
+                    <input type="date" class="form-control border-0 bg-transparent py-3 shadow-none" name="date" value="{{ date_str }}" required min="{{ travel_date|date:'Y-m-d' }}">
+                </div>
+            </div>
+            
+            <div class="col-md-2">
+                <button type="submit" class="btn btn-primary w-100 py-3 rounded-3 fw-bold text-uppercase">Search Buses</button>
+            </div>
         </form>
     </div>
 </div>
 
-<div class="row g-4">
-    {% for bus in buses %}
-    <div class="col-lg-4 col-md-6">
-        <div class="card bus-card h-100 border-0 shadow-sm">
-            <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center pt-3 px-3">
-                <span class="badge rounded-pill bg-primary px-3 py-2 fs-6">{{ bus.bus_number }}</span>
-                <div class="status-indicator d-flex align-items-center">
-                    <span
-                        class="status-dot {% if bus.status == 'RUNNING' %}bg-success{% elif bus.status == 'DELAYED' %}bg-danger{% else %}bg-secondary{% endif %}"></span>
-                    <span class="ms-2 small fw-bold text-uppercase">{{ bus.get_status_display }}</span>
-                </div>
-            </div>
-            <div class="card-body px-3 py-2">
-                <h5 class="card-title fw-bold mb-1">{{ bus.bus_name }}</h5>
-                <p class="text-muted mb-3 small"><i class="fas fa-route me-1"></i> {{ bus.route.start_point }} &rarr; {{ bus.route.destination }}</p>
+<!-- Search Results Section -->
+<div class="row">
+    <div class="col-12 mb-4 d-flex justify-content-between align-items-center">
+        <div>
+            {% if from_point and to_point %}
+                <h3 class="fw-bold mb-1">Available Buses</h3>
+                <p class="text-muted"><i class="fas fa-route me-1"></i> {{ from_point }} &rarr; {{ to_point }} | <i class="far fa-calendar-alt ms-2 me-1"></i> {{ travel_date|date:"d M, Y" }}</p>
+            {% else %}
+                <h3 class="fw-bold mb-1">All Active Buses</h3>
+                <p class="text-muted">Real-time tracking of active routes.</p>
+            {% endif %}
+        </div>
+        
+        {% if from_point or to_point %}
+            <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm rounded-pill"><i class="fas fa-times me-1"></i> Clear Filters</a>
+        {% endif %}
+    </div>
 
-                <div class="route-tracking-sim mb-4 mt-3">
-                    <div class="tracking-track"></div>
-                    <div class="tracking-bus" id="bus-{{ bus.id }}"
-                        style="left: {{ bus.location.progress_percentage }}%">
-                        <i class="fas fa-bus text-primary"></i>
-                    </div>
-                    <div class="d-flex justify-content-between small text-muted mt-2">
-                        <span class="fw-bold">{{ bus.location.current_stop.name|default:"Starting" }}</span>
-                        <span class="fw-bold">{{ bus.location.next_stop.name|default:"Destination" }}</span>
-                    </div>
-                </div>
-
-                <div class="eta-box p-3 rounded-3 bg-light-blue mb-0">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <p class="mb-0 small text-muted">Next Stop</p>
-                            <h6 class="mb-1 fw-bold text-dark">{{ bus.location.next_stop.name|default:"Arrived" }}</h6>
-                        </div>
-                        <div class="text-end">
-                            <p class="mb-0 small text-muted">ETA</p>
-                            <h4 class="mb-0 fw-bold text-primary" data-bus-id="{{ bus.id }}"
-                                data-progress="{{ bus.location.progress_percentage }}">
-                                {% if bus.status == 'RUNNING' %}
-                                <span class="eta-value">--</span> <small>mins</small>
-                                {% elif bus.status == 'ARRIVED' %}
-                                <span class="text-success">Arrived</span>
-                                {% else %}
-                                <span>--</span>
-                                {% endif %}
-                            </h4>
+    <!-- Bus Card List -->
+    <div class="col-12">
+        {% for bus in buses %}
+        <div class="card border-0 shadow-sm rounded-4 mb-4 overflow-hidden position-relative bus-ticket-card">
+            <div class="card-body p-4">
+                <div class="row g-4 align-items-center">
+                    <!-- Operator & Bus Details -->
+                    <div class="col-lg-3">
+                        <h4 class="fw-bold text-dark mb-1">{{ bus.operator_name }}</h4>
+                        <p class="text-muted small mb-2">{{ bus.bus_type }}</p>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-success py-2 px-3 fw-bold"><i class="fas fa-star me-1"></i>{{ bus.rating }}</span>
+                            <span class="badge bg-light text-dark py-2 px-3 border"><i class="fas fa-bus me-1"></i>{{ bus.bus_number }}</span>
                         </div>
                     </div>
+                    
+                    <!-- Timing Timeline -->
+                    <div class="col-lg-4 text-center">
+                        <div class="d-flex align-items-center justify-content-center gap-3">
+                            <div class="text-end">
+                                <h5 class="fw-bold mb-0 text-dark">{{ bus.departure_time|time:"H:i" }}</h5>
+                                <span class="small text-muted">{{ bus.route.start_point }}</span>
+                            </div>
+                            <div class="flex-grow-1 px-2 position-relative" style="max-width: 150px;">
+                                <span class="small text-muted d-block mb-1">4h 30m</span>
+                                <div style="height: 2px; background-color: #dee2e6; width: 100%; position: relative;">
+                                    <div class="position-absolute rounded-circle bg-primary" style="width: 8px; height: 8px; top: -3px; left: 0;"></div>
+                                    <div class="position-absolute rounded-circle bg-primary" style="width: 8px; height: 8px; top: -3px; right: 0;"></div>
+                                </div>
+                                <span class="small text-muted d-block mt-1" style="font-size: 0.75rem;">{{ bus.route.stops.count }} stops</span>
+                            </div>
+                            <div class="text-start">
+                                <h5 class="fw-bold mb-0 text-dark">{{ bus.arrival_time|time:"H:i" }}</h5>
+                                <span class="small text-muted">{{ bus.route.destination }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Amenities -->
+                    <div class="col-lg-2 text-center border-start border-end">
+                        <h6 class="small text-muted uppercase mb-2">Amenities</h6>
+                        <div class="d-flex justify-content-center gap-2 flex-wrap">
+                            {% if "Wi-Fi" in bus.amenities %}
+                                <i class="fas fa-wifi text-muted fs-5" title="Wi-Fi" data-bs-toggle="tooltip"></i>
+                            {% endif %}
+                            {% if "Charger" in bus.amenities or "Charging" in bus.amenities %}
+                                <i class="fas fa-battery-half text-muted fs-5" title="Charging Point" data-bs-toggle="tooltip"></i>
+                            {% endif %}
+                            {% if "Water" in bus.amenities %}
+                                <i class="fas fa-tint text-muted fs-5" title="Water Bottle" data-bs-toggle="tooltip"></i>
+                            {% endif %}
+                            {% if "Blanket" in bus.amenities or "Pillow" in bus.amenities %}
+                                <i class="fas fa-bed text-muted fs-5" title="Blanket/Pillow" data-bs-toggle="tooltip"></i>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Fare & Call to Action -->
+                    <div class="col-lg-3 text-end">
+                        <p class="small text-muted mb-0">Fare starts from</p>
+                        <h3 class="fw-bold text-dark mb-1">₹{{ bus.fare }}</h3>
+                        <p class="small text-warning fw-bold mb-3">{{ bus.available_seats_count }} seats left</p>
+                        
+                        <div class="d-flex gap-2 justify-content-end">
+                            <a href="{% url 'bus_detail' bus.id %}" class="btn btn-outline-secondary px-3" title="Track Live Status"><i class="fas fa-map-marker-alt"></i></a>
+                            <button type="button" class="btn btn-primary px-4 fw-bold select-seat-btn" data-bus-id="{{ bus.id }}" data-bus-fare="{{ bus.fare }}" data-total-seats="{{ bus.total_seats }}">Select Seat</button>
+                        </div>
+                    </div>
                 </div>
-            </div>
-            <div class="card-footer bg-white border-0 pb-3 px-3">
-                <a href="{% url 'bus_detail' bus.id %}" class="btn btn-outline-secondary btn-sm w-100">View Full
-                    Schedule</a>
+                
+                <!-- Expandable Seat Booking Segment -->
+                <div id="seat-panel-{{ bus.id }}" class="seat-panel-container mt-4 pt-4 border-top d-none">
+                    <div class="row">
+                        <!-- Left Side: Interactive Seat Grid -->
+                        <div class="col-lg-7">
+                            <h5 class="fw-bold mb-3"><i class="fas fa-chair me-2 text-primary"></i>Select Seats</h5>
+                            
+                            <div class="bus-layout-border p-4 mx-auto" style="max-width: 480px; background-color: #f8f9fa; border: 3px solid #ced4da; border-radius: 15px;">
+                                <!-- Bus Front & Steering Wheel -->
+                                <div class="d-flex justify-content-between align-items-center mb-4 pb-2 border-bottom">
+                                    <div class="text-muted"><small>FRONT</small></div>
+                                    <div class="steering-wheel text-secondary"><i class="fas fa-dharmachakra fs-3"></i></div>
+                                </div>
+                                
+                                <!-- Seat Grid -->
+                                <div class="seat-grid d-flex flex-column gap-3" id="grid-{{ bus.id }}">
+                                    <!-- Populated dynamically via JS -->
+                                </div>
+                                
+                                <div class="d-flex justify-content-between align-items-center mt-4 pt-2 border-top small text-muted">
+                                    <span><i class="fas fa-square text-white border me-1"></i> Available</span>
+                                    <span><i class="fas fa-square text-success me-1"></i> Selected</span>
+                                    <span><i class="fas fa-square text-danger me-1"></i> Booked</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Right Side: Details & Proceed -->
+                        <div class="col-lg-5 border-start">
+                                <h5 class="fw-bold mb-3"><i class="fas fa-info-circle me-2 text-primary"></i>Booking Summary</h5>
+                            
+                            <div class="mb-4">
+                                <label class="form-label small text-muted fw-bold">BOARDING POINT</label>
+                                <select class="form-select border-0 bg-light py-2 shadow-none" id="boarding-select-{{ bus.id }}">
+                                    {% for stop in bus.route.stops.all %}
+                                        {% if not forloop.last %}
+                                            <option value="{{ stop.name }}">{{ stop.name }}</option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="mb-4">
+                                <label class="form-label small text-muted fw-bold">DROPPING POINT</label>
+                                <select class="form-select border-0 bg-light py-2 shadow-none" id="dropping-select-{{ bus.id }}">
+                                    {% for stop in bus.route.stops.all %}
+                                        {% if not forloop.first %}
+                                            <option value="{{ stop.name }}" {% if forloop.last %}selected{% endif %}>{{ stop.name }}</option>
+                                        {% endif %}
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <div class="p-3 bg-light rounded-3 mb-4">
+                                <div class="d-flex justify-content-between mb-2">
+                                    <span class="text-muted">Seats Selected:</span>
+                                    <span class="fw-bold text-dark" id="selected-seats-display-{{ bus.id }}">-</span>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <span class="text-muted">Total Fare:</span>
+                                    <span class="fw-bold text-primary h5 mb-0" id="total-fare-display-{{ bus.id }}">₹0</span>
+                                </div>
+                            </div>
+                            
+                            <form action="{% url 'book_seats' %}" method="GET" id="booking-form-{{ bus.id }}">
+                                <input type="hidden" name="bus_id" value="{{ bus.id }}">
+                                <input type="hidden" name="date" value="{{ date_str }}">
+                                <input type="hidden" name="seats" id="seats-hidden-input-{{ bus.id }}">
+                                <input type="hidden" name="boarding_point" id="boarding-hidden-input-{{ bus.id }}">
+                                <input type="hidden" name="dropping_point" id="dropping-hidden-input-{{ bus.id }}">
+                                
+                                <button type="submit" class="btn btn-primary w-100 py-3 fw-bold text-uppercase" id="proceed-btn-{{ bus.id }}" disabled>Proceed to Book</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
+        {% empty %}
+        <div class="col-12 text-center py-5 bg-white rounded-4 shadow-sm">
+            <i class="fas fa-bus-alt fs-1 text-muted mb-3"></i>
+            <h4 class="fw-bold">No Buses Found</h4>
+            <p class="text-muted">Try searching with a different route or check back later.</p>
+        </div>
+        {% endfor %}
     </div>
-    {% empty %}
-    <div class="col-12">
-        <div class="alert alert-info">No active buses found. Check the Admin panel to add buses.</div>
-    </div>
-    {% endfor %}
 </div>
+
+{% if bookings %}
+<div class="row mt-5 pt-4 border-top">
+    <div class="col-12 mb-4">
+        <h3 class="fw-bold text-dark"><i class="fas fa-history text-primary me-2"></i>My Booking History</h3>
+        <p class="text-muted">Manage your recent bus ticket bookings and status.</p>
+    </div>
+    
+    <div class="col-12">
+        <div class="row g-4">
+            {% for booking in bookings %}
+            <div class="col-lg-6">
+                <div class="card border-0 shadow-sm rounded-4 overflow-hidden h-100">
+                    <div class="p-3 text-white d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, var(--primary-color), var(--primary-dark));">
+                        <div>
+                            <h5 class="fw-bold mb-0">{{ booking.bus.operator_name }}</h5>
+                            <small class="opacity-75">{{ booking.bus.bus_type }} | {{ booking.bus.bus_number }}</small>
+                        </div>
+                        <div>
+                            {% if booking.status == 'CONFIRMED' %}
+                                <span class="badge bg-success text-uppercase px-3 py-2 fw-bold">Confirmed</span>
+                            {% else %}
+                                <span class="badge bg-secondary text-uppercase px-3 py-2 fw-bold">Cancelled</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <div class="card-body p-4">
+                        <div class="d-flex justify-content-between mb-3 border-bottom pb-2">
+                            <div>
+                                <small class="text-muted d-block fw-bold" style="font-size: 0.75rem;">ROUTE</small>
+                                <span class="fw-bold text-dark">{{ booking.boarding_point }} &rarr; {{ booking.dropping_point }}</span>
+                            </div>
+                            <div class="text-end">
+                                <small class="text-muted d-block fw-bold" style="font-size: 0.75rem;">TRAVEL DATE</small>
+                                <span class="fw-bold text-dark">{{ booking.travel_date|date:"d M Y" }}</span>
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <small class="text-muted d-block fw-bold" style="font-size: 0.75rem;">PASSENGERS</small>
+                            <div class="d-flex flex-wrap gap-2 mt-1">
+                                {% for p in booking.passengers.all %}
+                                    <span class="badge bg-light text-dark border px-2 py-1 small fw-normal">
+                                        <i class="fas fa-user me-1 text-muted"></i>{{ p.name }} (Seat {{ p.seat_number }})
+                                    </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
+                            <div>
+                                <small class="text-muted d-block" style="font-size: 0.75rem;">TOTAL PAID</small>
+                                <h4 class="fw-bold text-primary mb-0">₹{{ booking.total_fare }}</h4>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a href="{% url 'booking_confirmation' booking.id %}" class="btn btn-outline-secondary btn-sm px-3 rounded-pill fw-bold">
+                                    <i class="fas fa-ticket-alt me-1"></i>View Ticket
+                                </a>
+                                {% if booking.status == 'CONFIRMED' %}
+                                    <form action="{% url 'cancel_booking' booking.id %}" method="POST" class="mb-0" onsubmit="return confirm('Are you sure you want to cancel this booking?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-outline-danger btn-sm px-3 rounded-pill fw-bold">
+                                            <i class="fas fa-times me-1"></i>Cancel
+                                        </button>
+                                    </form>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endif %}
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    // Enable Bootstrap Tooltips
+    const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+    tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl);
+    });
+
+    const travelDate = "{{ date_str }}";
+
+    // Track selected seats for each bus panel
+    const selectionMap = {};
+
+    // Select Seat Toggle Click Handler
+    document.querySelectorAll('.select-seat-btn').forEach(btn => {
+        btn.addEventListener('click', async function() {
+            const busId = this.getAttribute('data-bus-id');
+            const totalSeats = parseInt(this.getAttribute('data-total-seats')) || 40;
+            const fare = parseFloat(this.getAttribute('data-bus-fare')) || 500;
+            const panel = document.getElementById(`seat-panel-${busId}`);
+            
+            // Toggle panel display
+            if (!panel.classList.contains('d-none')) {
+                panel.classList.add('d-none');
+                return;
+            }
+            
+            // Hide all other active panels
+            document.querySelectorAll('.seat-panel-container').forEach(p => p.classList.add('d-none'));
+            panel.classList.remove('d-none');
+
+            // Initialize selection list if not present
+            if (!selectionMap[busId]) {
+                selectionMap[busId] = [];
+            }
+
+            // Fetch Booked Seats from JSON API
+            try {
+                const response = await fetch(`/api/booked-seats/?bus_id=${busId}&date=${travelDate}`);
+                const data = await response.json();
+                const bookedSeats = data.booked_seats || [];
+                
+                // Build visual seat grid
+                buildSeatGrid(busId, totalSeats, bookedSeats, fare);
+            } catch (err) {
+                console.error("Error fetching booked seats:", err);
+            }
+        });
+    });
+
+    // Generate Grid layout dynamically
+    function buildSeatGrid(busId, totalSeats, bookedSeats, fare) {
+        const grid = document.getElementById(`grid-${busId}`);
+        grid.innerHTML = '';
+        
+        // Assume 2+2 layout
+        const rows = Math.ceil(totalSeats / 4);
+        
+        for (let r = 0; r < rows; r++) {
+            const rowDiv = document.createElement('div');
+            rowDiv.className = 'd-flex justify-content-between align-items-center gap-2';
+            
+            // Left pair (A & B)
+            const leftPair = document.createElement('div');
+            leftPair.className = 'd-flex gap-2';
+            
+            // Right pair (C & D)
+            const rightPair = document.createElement('div');
+            rightPair.className = 'd-flex gap-2';
+
+            const seatLetters = ['A', 'B', 'C', 'D'];
+            
+            for (let i = 0; i < 4; i++) {
+                const seatIndex = r * 4 + i + 1;
+                if (seatIndex > totalSeats) break;
+                
+                const seatNo = `${r + 1}${seatLetters[i]}`;
+                const seatBtn = document.createElement('button');
+                seatBtn.type = 'button';
+                seatBtn.className = 'btn border d-flex align-items-center justify-content-center seat-box';
+                seatBtn.style.width = '42px';
+                seatBtn.style.height = '42px';
+                seatBtn.style.fontSize = '0.8rem';
+                seatBtn.style.borderRadius = '6px';
+                seatBtn.innerHTML = `<i class="fas fa-couch"></i><span class="d-none">${seatNo}</span>`;
+                seatBtn.title = `Seat ${seatNo}`;
+                
+                if (bookedSeats.includes(seatNo)) {
+                    seatBtn.className += ' btn-danger text-white border-danger disabled-booked';
+                    seatBtn.disabled = true;
+                } else {
+                    seatBtn.className += ' btn-light text-dark';
+                    
+                    // Reapply selection state if already in our selection map
+                    if (selectionMap[busId].includes(seatNo)) {
+                        seatBtn.classList.remove('btn-light', 'text-dark');
+                        seatBtn.classList.add('btn-success', 'text-white');
+                    }
+                    
+                    // Bind click event
+                    seatBtn.addEventListener('click', function() {
+                        toggleSeatSelection(busId, seatNo, seatBtn, fare);
+                    });
+                }
+                
+                if (i < 2) {
+                    leftPair.appendChild(seatBtn);
+                } else {
+                    rightPair.appendChild(seatBtn);
+                }
+            }
+            
+            // Aisle Divider
+            const aisle = document.createElement('div');
+            aisle.className = 'flex-grow-1 text-center text-muted small';
+            aisle.style.minWidth = '40px';
+            aisle.innerHTML = '<span class="px-2 py-1 rounded bg-white border border-dashed"><i class="fas fa-arrow-down"></i> AISLE</span>';
+
+            rowDiv.appendChild(leftPair);
+            rowDiv.appendChild(aisle);
+            rowDiv.appendChild(rightPair);
+            grid.appendChild(rowDiv);
+        }
+    }
+
+    // Toggle seat state & calculate total
+    function toggleSeatSelection(busId, seatNo, seatElement, fare) {
+        let selectedList = selectionMap[busId];
+        
+        if (selectedList.includes(seatNo)) {
+            // Deselect
+            selectedList.splice(selectedList.indexOf(seatNo), 1);
+            seatElement.classList.remove('btn-success', 'text-white');
+            seatElement.classList.add('btn-light', 'text-dark');
+        } else {
+            // Select
+            selectedList.push(seatNo);
+            seatElement.classList.remove('btn-light', 'text-dark');
+            seatElement.classList.add('btn-success', 'text-white');
+        }
+        
+        selectionMap[busId] = selectedList;
+        updateSummary(busId, selectedList, fare);
+    }
+
+    // Update displays and inputs
+    function updateSummary(busId, selectedList, fare) {
+        const displaySeats = document.getElementById(`selected-seats-display-${busId}`);
+        const displayFare = document.getElementById(`total-fare-display-${busId}`);
+        const proceedBtn = document.getElementById(`proceed-btn-${busId}`);
+        
+        const hiddenSeats = document.getElementById(`seats-hidden-input-${busId}`);
+        const hiddenBoarding = document.getElementById(`boarding-hidden-input-${busId}`);
+        const hiddenDropping = document.getElementById(`dropping-hidden-input-${busId}`);
+        
+        const boardingSelect = document.getElementById(`boarding-select-${busId}`);
+        const droppingSelect = document.getElementById(`dropping-select-${busId}`);
+        
+        if (selectedList.length > 0) {
+            displaySeats.textContent = selectedList.join(', ');
+            displayFare.textContent = `₹${(fare * selectedList.length).toFixed(2)}`;
+            proceedBtn.disabled = false;
+            
+            // Populate values in hidden inputs for submission
+            hiddenSeats.value = selectedList.join(',');
+            hiddenBoarding.value = boardingSelect.value;
+            hiddenDropping.value = droppingSelect.value;
+        } else {
+            displaySeats.textContent = '-';
+            displayFare.textContent = '₹0';
+            proceedBtn.disabled = true;
+            
+            hiddenSeats.value = '';
+            hiddenBoarding.value = '';
+            hiddenDropping.value = '';
+        }
+        
+        // Add change listeners to sync select tags dynamically
+        boardingSelect.addEventListener('change', () => {
+            hiddenBoarding.value = boardingSelect.value;
+        });
+        droppingSelect.addEventListener('change', () => {
+            hiddenDropping.value = droppingSelect.value;
+        });
+    }
+});
+</script>
 {% endblock %}
